@@ -141,12 +141,14 @@ def test_provider_serves_every_skill_with_dsh_preamble():
     expected = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
     assert expected, "skills directory is empty"
     script = """
+import { readFileSync } from 'node:fs';
 const mod = await import(process.env.DSH_TEST_INDEX_URL);
 const provider = mod.createProvider({ rootDir: process.env.DSH_TEST_ROOT });
 const list = await provider.list();
 const out = [];
 for (const candidate of list) {
   const def = await provider.get(candidate);
+  const raw = readFileSync(candidate.locator.file, 'utf8');
   out.push({
     name: candidate.name,
     description_len: candidate.description.length,
@@ -154,8 +156,13 @@ for (const candidate of list) {
     kind: candidate.resourceBase && candidate.resourceBase.kind,
     rank: candidate.rank,
     provider: candidate.provider,
+    raw_has_token: raw.includes('${CLAUDE_PLUGIN_ROOT}'),
     has_preamble: typeof def?.content === 'string' && def.content.startsWith('<dsh-adaptation>'),
     content_length: def?.content?.length ?? 0,
+    body_unexpanded_root: typeof def?.content === 'string' &&
+      def.content.slice(def.content.indexOf('</dsh-adaptation>')).includes('${CLAUDE_PLUGIN_ROOT}'),
+    body_has_root: typeof def?.content === 'string' &&
+      def.content.slice(def.content.indexOf('</dsh-adaptation>')).includes(process.env.DSH_TEST_ROOT),
     invocation: def?.invocation,
   });
 }
@@ -176,6 +183,9 @@ console.log(JSON.stringify(out));
         assert item["has_preamble"]
         assert item["content_length"] > 100
         assert item["provider"] == "claude-seo"
+        assert item["body_unexpanded_root"] is False
+        if item["raw_has_token"]:
+            assert item["body_has_root"]
 
 
 def test_provider_does_not_expose_agent_names():
@@ -213,7 +223,7 @@ console.log(JSON.stringify({ missing: missing === undefined }));
 
 def test_apply_registers_provider_and_guards_and_sets_plugin_root():
     script = """
-delete process.env.CLAUDE_PLUGIN_ROOT;
+process.env.CLAUDE_PLUGIN_ROOT = '/stale/claude-plugin/root';
 const mod = await import(process.env.DSH_TEST_INDEX_URL);
 const listeners = new Map();
 const providers = [];

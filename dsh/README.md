@@ -15,8 +15,11 @@ without conflicts.
   Code tool names to DSH tool names, explains `/seo <command> <url>` argument
   passing, and explains specialist delegation through DSH's `subagent` tool
   with the role text from `agents/<name>.md`.
-- **`CLAUDE_PLUGIN_ROOT`** is exported to the DSH host environment, so every
-  existing `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" run ...` command works
+- **`CLAUDE_PLUGIN_ROOT`** is claimed for the DSH host environment (overriding
+  any stale value inherited from another plugin marketplace), and the token
+  `${CLAUDE_PLUGIN_ROOT}` is also expanded to the checkout path inside every
+  served skill body. Every existing
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" run ...` command therefore works
   unchanged. `scripts/claude-seo` picks Python 3.11-3.14 automatically (it
   prefers `python3`, then versioned interpreters).
 - **Guard hooks**: `tools/pre-execute` bridges to `hooks/pretool-guard.py`

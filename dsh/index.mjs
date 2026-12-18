@@ -169,7 +169,10 @@ export function createProvider({ rootDir = PACKAGE_ROOT, preamble } = {}) {
         resourceBase: { kind: 'directory', path: path.dirname(file) },
         path: file,
         ...(parsed.metadata !== undefined ? { metadata: parsed.metadata } : {}),
-        content: header + parsed.body,
+        // Expand the plugin-root token at load time so the served body does not
+        // depend on any inherited CLAUDE_PLUGIN_ROOT value (for example a stale
+        // value exported for another Claude Code plugin marketplace).
+        content: header + parsed.body.replaceAll('${CLAUDE_PLUGIN_ROOT}', rootDir),
       }
     },
   }
@@ -178,7 +181,10 @@ export function createProvider({ rootDir = PACKAGE_ROOT, preamble } = {}) {
 /** Cordis plugin entry. */
 export function apply(ctx, config = {}) {
   const rootDir = config?.rootDir ?? PACKAGE_ROOT
-  if (!process.env.CLAUDE_PLUGIN_ROOT) process.env.CLAUDE_PLUGIN_ROOT = rootDir
+  // Always claim CLAUDE_PLUGIN_ROOT for this DSH host: an inherited value from
+  // another Claude Code installation would point the bundled launcher at the
+  // wrong directory (agent role files rely on it too).
+  process.env.CLAUDE_PLUGIN_ROOT = rootDir
   const provider = createProvider({ rootDir })
   ctx.skills.registerProvider(() => provider)
   registerGuards(ctx, { rootDir })
