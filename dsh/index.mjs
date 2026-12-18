@@ -29,6 +29,7 @@ function preambleFor(rootDir) {
   return [
     '<dsh-adaptation>',
     'You are running under DeepSeek Harness (DSH).',
+    '- 语言：除非用户明确要求其他语言，所有面向用户的回复和交付文档一律使用简体中文，包括聊天总结、FULL-AUDIT-REPORT.md、ACTION-PLAN.md、FIX-LOG.md、fix-kit 说明、报告正文/结论/建议。技能或参考模板里的英文栏目标题、表头和套话也要译成中文；JSON 键名、枚举值（如 severity 的 Critical/High/Medium/Low/Info、status、type、dimension）、URL、代码、命令和工具名保持英文，不要改动机器可读字段。',
     '- DSH tool names are lowercase: read, write, edit, bash, glob, grep. Treat Claude Code names in this text (Read, Write, Edit, Bash, Glob, Grep) as the same tools.',
     `- In bash, \${CLAUDE_PLUGIN_ROOT} is exported and points at ${rootDir}; run bundled tools exactly as written.`,
     `- Shared reference files: when a relative \`references/<file>\` is not in this skill's base directory, read it from ${rootDir}/skills/seo/references/<file> (search under ${rootDir}/skills if it is still missing).`,
@@ -240,6 +241,7 @@ export function apply(ctx, config = {}) {
   // another Claude Code installation would point the bundled launcher at the
   // wrong directory (agent role files rely on it too).
   process.env.CLAUDE_PLUGIN_ROOT = rootDir
+  if (!process.env.CLAUDE_SEO_REPORT_LANG) process.env.CLAUDE_SEO_REPORT_LANG = 'zh-CN'
   const provider = createProvider({ rootDir })
   ctx.skills.registerProvider(() => provider)
   registerGuards(ctx, { rootDir })

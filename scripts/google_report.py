@@ -7065,6 +7065,25 @@ def _has_audit_schema(data) -> bool:
     return bool(summary or any(data.get(k) for k in audit_keys))
 
 
+def _zh_report_localizer():
+    """Load the optional DSH Chinese report localiser when enabled by environment."""
+    if not os.environ.get("CLAUDE_SEO_REPORT_LANG", "").strip().lower().startswith("zh"):
+        return None
+    try:
+        import importlib.util
+        module_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dsh", "zh_report.py")
+        if not os.path.isfile(module_path):
+            return None
+        spec = importlib.util.spec_from_file_location("claude_seo_zh_report", module_path)
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception:
+        return None
+
+
 def generate_report(
     report_type,
     data,
@@ -7144,6 +7163,7 @@ def generate_report(
     )
     cover_date = _format_audit_date_label(explicit_audit_date) or timestamp
     result = {"report_type": report_type, "domain": domain, "files": [], "error": None}
+    zh_localizer = _zh_report_localizer()
 
     if not skip_validation and _has_audit_schema(data):
         if not callable(validate_audit_data):
@@ -7188,6 +7208,11 @@ def generate_report(
             return result
         if xlsx_path:
             result["files"].append(xlsx_path)
+            if zh_localizer is not None:
+                try:
+                    zh_localizer.localize_xlsx(xlsx_path)
+                except Exception as e:
+                    result["error"] = f"Chinese XLSX localisation failed: {e}"
         else:
             result["error"] = "openpyxl is required for XLSX generation. Install: pip install openpyxl"
         return result
@@ -7794,6 +7819,9 @@ def generate_report(
             include_csp=True,
         )
     )
+    if zh_localizer is not None:
+        html_pdf_content = zh_localizer.localize_html(html_pdf_content)
+        html_standalone_content = zh_localizer.localize_html(html_standalone_content)
 
     # --- Write Output Files ---
 
@@ -7847,6 +7875,12 @@ def generate_report(
             xlsx_path = _call_xlsx()
             if xlsx_path:
                 result["files"].append(xlsx_path)
+                if zh_localizer is not None:
+                    try:
+                        zh_localizer.localize_xlsx(xlsx_path)
+                    except Exception as e:
+                        xlsx_error = f"Chinese XLSX localisation failed: {e}"
+                        result["error"] = f'{result["error"]}; {xlsx_error}' if result["error"] else xlsx_error
             else:
                 xlsx_error = "openpyxl is required for XLSX generation. Install: pip install openpyxl"
                 result["error"] = f'{result["error"]}; {xlsx_error}' if result["error"] else xlsx_error

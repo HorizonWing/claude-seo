@@ -1,6 +1,8 @@
 # claude-seo for DeepSeek Harness (DSH)
 
-This directory is a **DSH-only add-on layer**. It is additive: nothing in
+This directory is a **DSH-only add-on layer**. It is additive except for one
+small documented compatibility hook in `scripts/google_report.py` (Chinese
+report localisation, enabled only by `CLAUDE_SEO_REPORT_LANG`). Nothing else in
 `skills/`, `agents/`, `scripts/`, `hooks/` or the Claude Code / Codex manifests
 is modified, so upstream `main` updates can be merged into the `dsh` branch
 without conflicts.
@@ -81,6 +83,14 @@ above is the recommended one for local development.
   `$DSH_HOME/claude-seo-board/`. New audits still start from DSH with
   `/seo audit <url>` (or `/seo-audit <url>`); the board refreshes from the
   workspace artifacts.
+- **Chinese reports**: the DSH preamble instructs every skill to write
+  user-facing replies and deliverables in Simplified Chinese (`FULL-AUDIT-REPORT.md`,
+  `ACTION-PLAN.md`, `FIX-LOG.md`, fix-kit notes) while keeping JSON keys,
+  enum values, URLs, code and commands in English. The bundle also sets
+  `CLAUDE_SEO_REPORT_LANG=zh-CN`; `scripts/google_report.py` then localises the
+  fixed HTML/PDF/XLSX report UI labels and sheet names through
+  `dsh/zh_report.py`. Set `CLAUDE_SEO_REPORT_LANG=en` before launching DSH to
+  keep the upstream English templates.
 
 ## Updating from `main`
 

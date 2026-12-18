@@ -27,6 +27,12 @@ ALLOWED_NEW_FILES = {
     "pnpm-lock.yaml",
     "tests/test_dsh_bundle.py",
     "tests/test_dsh_board.py",
+    "tests/test_dsh_zh_report.py",
+}
+
+# Upstream files carrying a small, documented DSH compatibility hook.
+ALLOWED_MODIFIED_UPSTREAM = {
+    "scripts/google_report.py",
 }
 
 
@@ -87,6 +93,8 @@ def test_dsh_branch_is_additive_only():
         if path.startswith(("dsh/", ".dsh/", ".dsh-created-plugins/")):
             continue
         if status == "A" and path in ALLOWED_NEW_FILES:
+            continue
+        if status == "M" and path in ALLOWED_MODIFIED_UPSTREAM:
             continue
         offenders.append((status, path))
     assert not offenders, (
@@ -175,6 +183,7 @@ for (const candidate of list) {
       def.content.includes(process.env.DSH_TEST_ROOT + '/skills/seo/references/'),
     preamble_agent_path: typeof def?.content === 'string' &&
       def.content.includes(process.env.DSH_TEST_ROOT + '/agents/'),
+    preamble_language_rule: typeof def?.content === 'string' && def.content.includes('简体中文'),
     body_unexpanded_root: typeof def?.content === 'string' &&
       def.content.slice(def.content.indexOf('</dsh-adaptation>')).includes('${CLAUDE_PLUGIN_ROOT}'),
     body_has_root: typeof def?.content === 'string' &&
@@ -201,6 +210,7 @@ console.log(JSON.stringify(out));
         assert item["provider"] == "claude-seo"
         assert item["preamble_shared_refs"]
         assert item["preamble_agent_path"]
+        assert item["preamble_language_rule"]
         assert item["body_unexpanded_root"] is False
         if item["raw_has_token"]:
             assert item["body_has_root"]
