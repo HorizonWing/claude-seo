@@ -1,0 +1,13 @@
+# PostHog MCP row for DeepSeek Harness (remote Streamable HTTP).
+# Append to the profile's cordis.patch.yml. If your PostHog workspace requires
+# authentication, add the Authorization header DSH/PostHog issued for this MCP
+# endpoint (Settings → MCP can manage the same server).
+# Keep serverName: posthog — the claude-seo guard matches mcp__posthog__exec.
+- insert:
+    - id: mcp-posthog
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: posthog
+        transport: streamable-http
+        url: https://mcp.posthog.com/mcp
+        headers: {}

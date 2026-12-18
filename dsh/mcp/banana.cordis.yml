@@ -1,0 +1,13 @@
+# Banana (nanobanana) image-generation MCP row for DeepSeek Harness.
+# Append to the profile's cordis.patch.yml and provide GOOGLE_AI_API_KEY in the
+# DSH credential store (or as a local literal env value).
+- insert:
+    - id: mcp-banana
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: nanobanana-mcp
+        transport: stdio
+        command: npx
+        args: ['-y', '@ycse/nanobanana-mcp@1.1.1']
+        env:
+          GOOGLE_AI_API_KEY: '${credential:GOOGLE_AI_API_KEY}'

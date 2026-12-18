@@ -29,6 +29,16 @@ ALLOWED_NEW_FILES = {
 }
 
 
+def _expected_skills() -> dict[str, Path]:
+    """Skill name -> skill directory; top-level skills/ win over extension mirrors."""
+    out: dict[str, Path] = {
+        p.parent.name: p.parent for p in (ROOT / "skills").glob("*/SKILL.md")
+    }
+    for p in sorted((ROOT / "extensions").glob("*/skills/*/SKILL.md")):
+        out.setdefault(p.parent.name, p.parent)
+    return out
+
+
 def _run_node(script: str, env: dict[str, str] | None = None, timeout: int = 120) -> subprocess.CompletedProcess:
     merged = dict(os.environ)
     if env:
@@ -138,7 +148,8 @@ def test_sync_manifest_copies_version_from_claude_manifest(tmp_path: Path):
 
 
 def test_provider_serves_every_skill_with_dsh_preamble():
-    expected = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
+    expected_map = _expected_skills()
+    expected = sorted(expected_map)
     assert expected, "skills directory is empty"
     script = """
 import { readFileSync } from 'node:fs';
@@ -182,7 +193,7 @@ console.log(JSON.stringify(out));
     for item in served:
         assert item["description_len"] > 0
         assert item["kind"] == "directory"
-        assert item["base"] == str((ROOT / "skills" / item["name"]).resolve())
+        assert item["base"] == str(expected_map[item["name"]].resolve())
         assert item["invocation"] == {"modelInvocable": True, "userInvocable": True}
         assert item["has_preamble"]
         assert item["content_length"] > 100
@@ -206,10 +217,47 @@ console.log(JSON.stringify(names));
         "DSH_TEST_INDEX_URL": DSH_INDEX_URL,
         "DSH_TEST_ROOT": str(ROOT),
     }))
-    skill_names = {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")}
+    skill_names = set(_expected_skills())
     assert names == skill_names
     assert "seo-performance" not in names  # agent-only name, not under skills/
     assert "seo-visual" not in names
+
+
+def test_extension_only_skills_are_served_from_extensions():
+    script = """
+const mod = await import(process.env.DSH_TEST_INDEX_URL);
+const provider = mod.createProvider({ rootDir: process.env.DSH_TEST_ROOT });
+const out = (await provider.list()).map((c) => ({ name: c.name, base: c.resourceBase.path }));
+console.log(JSON.stringify(out));
+"""
+    served = {
+        item["name"]: Path(item["base"]).resolve()
+        for item in _node_json(script, env={
+            "DSH_TEST_INDEX_URL": DSH_INDEX_URL,
+            "DSH_TEST_ROOT": str(ROOT),
+        })
+    }
+    for extension, name in (
+        ("firecrawl", "seo-firecrawl"),
+        ("matomo", "seo-matomo"),
+        ("unlighthouse", "seo-unlighthouse"),
+    ):
+        assert name in served, f"extension-only skill {name} is not served"
+        assert served[name] == (ROOT / "extensions" / extension / "skills" / name).resolve()
+
+
+def test_optional_extension_mcp_templates_are_shipped():
+    mcp_dir = ROOT / "dsh" / "mcp"
+    expected = {
+        "dataforseo.cordis.yml": "serverName: dataforseo",
+        "posthog.cordis.yml": "serverName: posthog",
+        "firecrawl.cordis.yml": "serverName: firecrawl",
+        "banana.cordis.yml": "serverName: nanobanana-mcp",
+    }
+    for filename, needle in expected.items():
+        text = (mcp_dir / filename).read_text(encoding="utf-8")
+        assert needle in text
+    assert (mcp_dir / "README.md").is_file()
 
 
 def test_provider_get_returns_undefined_for_missing_file():
@@ -263,7 +311,7 @@ console.log(JSON.stringify({
     })
     assert out["root_set"] is True
     assert out["provider_count"] == 1
-    assert out["skill_count"] == len(list((ROOT / "skills").glob("*/SKILL.md")))
+    assert out["skill_count"] == len(_expected_skills())
     assert out["has_pre"] is True
     assert out["has_post"] is True
     assert out["bash"] == {"kind": "allow"}

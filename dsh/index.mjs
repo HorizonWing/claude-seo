@@ -1,9 +1,10 @@
 /**
  * DeepSeek Harness bundle entry for claude-seo.
  *
- * Registers all skills under ../skills as a DSH skill provider, exports
- * CLAUDE_PLUGIN_ROOT for the bundled launcher scripts, and installs the
- * DSH guards that bridge to the existing Claude Code hook scripts.
+ * Registers all skills under ../skills plus the extension-only skills under
+ * ../extensions/<ext>/skills as a DSH skill provider, exports CLAUDE_PLUGIN_ROOT
+ * for the bundled launcher scripts, and installs the DSH guards that bridge
+ * to the existing Claude Code hook scripts.
  *
  * Every skill body is served with a short DSH preamble prepended at load
  * time, so upstream updates to skills/*.md never need DSH-specific edits.
@@ -32,6 +33,7 @@ function preambleFor(rootDir) {
     `- Shared reference files: when a relative \`references/<file>\` is not in this skill's base directory, read it from ${rootDir}/skills/seo/references/<file> (search under ${rootDir}/skills if it is still missing).`,
     '- A `/seo ...` or `/seo-<name>` token in the user message loaded this skill; the rest of that message supplies the command and URL. Where this text says `$ARGUMENTS`, read that remainder.',
     `- For specialist delegation, call DSH's \`subagent\` tool (or \`workflow\`) and give the child the role instructions from ${rootDir}/agents/<name>.md. DSH does not auto-load Claude Code subagent definitions. Defaults: maxDepth 1, maxActiveSubagents 8.`,
+    `- Optional MCP extension templates live in ${rootDir}/dsh/mcp/; ignore extension install.sh/install.ps1 steps that target ~/.claude — this DSH bundle already serves the extension skills.`,
     '- Claude-specific wording (Agent tool, hook paths, plugin manifests) is compatibility text; the rules above win.',
     '</dsh-adaptation>',
     '',
@@ -128,6 +130,57 @@ export async function discoverSkills(skillsDir) {
   return out
 }
 
+/**
+ * Discover extension-only skills under `<extensionsDir>/<ext>/skills/<name>/SKILL.md`.
+ * Skills already present in `seen` (normally the top-level skills/) are skipped,
+ * so mirrored extension copies never duplicate or shadow the top-level skill.
+ */
+export async function discoverExtensionSkills(extensionsDir, seen = new Set()) {
+  const out = []
+  let extensions
+  try {
+    extensions = await readdir(extensionsDir, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  extensions.sort((a, b) => a.name.localeCompare(b.name))
+  for (const extension of extensions) {
+    if (!extension.isDirectory()) continue
+    const skillsDir = path.join(extensionsDir, extension.name, 'skills')
+    let entries
+    try {
+      entries = await readdir(skillsDir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name))
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const dir = path.join(skillsDir, entry.name)
+      const file = path.join(dir, 'SKILL.md')
+      let raw
+      try {
+        raw = await readFile(file, 'utf8')
+      } catch {
+        continue
+      }
+      const parsed = parseSkillFile(raw)
+      if (!parsed || seen.has(parsed.name)) continue
+      seen.add(parsed.name)
+      out.push({ ...parsed, dir, file })
+    }
+  }
+  return out
+}
+
+async function discoverAllSkills(rootDir) {
+  const skills = await discoverSkills(path.join(rootDir, 'skills'))
+  const seen = new Set(skills.map((skill) => skill.name))
+  skills.push(...await discoverExtensionSkills(path.join(rootDir, 'extensions'), seen))
+  skills.sort((a, b) => a.name.localeCompare(b.name))
+  return skills
+}
+
 /** Build the DSH skill provider for one claude-seo checkout. */
 export function createProvider({ rootDir = PACKAGE_ROOT, preamble } = {}) {
   const skillsDir = path.join(rootDir, 'skills')
@@ -135,7 +188,7 @@ export function createProvider({ rootDir = PACKAGE_ROOT, preamble } = {}) {
   return {
     name: PROVIDER,
     async list() {
-      const skills = await discoverSkills(skillsDir)
+      const skills = await discoverAllSkills(rootDir)
       return skills.map((skill) => ({
         name: skill.name,
         description: skill.description,

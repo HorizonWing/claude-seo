@@ -1,0 +1,19 @@
+# DataForSEO MCP row for DeepSeek Harness.
+# Append to the profile's cordis.patch.yml (or paste the row into an existing
+# `- insert:` list). Replace /path/to/claude-seo with this checkout's path and
+# provide DATAFORSEO_USERNAME / DATAFORSEO_PASSWORD in the DSH credential store
+# (or as local literal env values) before enabling.
+# Keep serverName: dataforseo — the claude-seo guard matches mcp__dataforseo__*.
+- insert:
+    - id: mcp-dataforseo
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: dataforseo
+        transport: stdio
+        command: npx
+        args: ['-y', 'dataforseo-mcp-server@2.8.10']
+        env:
+          DATAFORSEO_USERNAME: '${credential:DATAFORSEO_USERNAME}'
+          DATAFORSEO_PASSWORD: '${credential:DATAFORSEO_PASSWORD}'
+          ENABLED_MODULES: 'SERP,KEYWORDS_DATA,ONPAGE,DATAFORSEO_LABS,BACKLINKS,DOMAIN_ANALYTICS,BUSINESS_DATA,CONTENT_ANALYSIS,AI_OPTIMIZATION'
+          FIELD_CONFIG_PATH: '/path/to/claude-seo/extensions/dataforseo/field-config.json'

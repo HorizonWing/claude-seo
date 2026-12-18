@@ -1,0 +1,13 @@
+# Firecrawl MCP row for DeepSeek Harness.
+# Append to the profile's cordis.patch.yml and provide FIRECRAWL_API_KEY in the
+# DSH credential store (or as a local literal env value).
+- insert:
+    - id: mcp-firecrawl
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: firecrawl
+        transport: stdio
+        command: npx
+        args: ['-y', 'firecrawl-mcp@3.11.0']
+        env:
+          FIRECRAWL_API_KEY: '${credential:FIRECRAWL_API_KEY}'

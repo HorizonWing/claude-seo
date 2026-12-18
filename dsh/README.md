@@ -8,9 +8,10 @@ without conflicts.
 ## What it provides
 
 - **A DSH bundle** (`package.json` + `cordis.patch.yml` + `dsh/index.mjs`) that
-  registers all `skills/*/SKILL.md` as a DSH skill provider. DSH does not scan
-  `skills/` on its own, and its filesystem provider only scans skill roots that
-  contain `<name>/SKILL.md`.
+  registers all `skills/*/SKILL.md` plus the extension-only skills under
+  `extensions/*/skills/` as a DSH skill provider (33 skills; mirrored extension
+  copies are deduplicated). DSH does not scan `skills/` on its own, and its
+  filesystem provider only scans skill roots that contain `<name>/SKILL.md`.
 - **A load-time DSH preamble** prepended to every skill body. It maps Claude
   Code tool names to DSH tool names, explains `/seo <command> <url>` argument
   passing, and explains specialist delegation through DSH's `subagent` tool
@@ -54,11 +55,12 @@ above is the recommended one for local development.
 - Python dependencies install into the platform user data directory via
   `runtime.py`; run `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" setup` once if
   the first tool call asks for setup.
-- Optional MCP extensions (DataForSEO, PostHog) are configured in DSH, not
-  `~/.claude.json`: add a `@deepseek-ai/dsh-mcp-client` row to the profile's
-  `cordis.patch.yml` (or use Settings). Name the servers `dataforseo` and
-  `posthog` so the guard's `mcp__dataforseo__*` / `mcp__posthog__exec` matching
-  applies.
+- Optional MCP extensions are configured in DSH, not `~/.claude.json`: ready
+  `@deepseek-ai/dsh-mcp-client` rows live in `dsh/mcp/` for DataForSEO, PostHog,
+  Firecrawl and Banana (see `dsh/mcp/README.md`; Matomo and Unlighthouse need no
+  MCP server). Append a template to the profile's `cordis.patch.yml` or use
+  Settings → MCP. Name the servers `dataforseo` and `posthog` so the guard's
+  `mcp__dataforseo__*` / `mcp__posthog__exec` matching applies.
 
 ## Updating from `main`
 
