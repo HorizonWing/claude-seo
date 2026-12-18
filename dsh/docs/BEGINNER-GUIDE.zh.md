@@ -66,7 +66,7 @@
 
 1. 先把每次审计报告里的术语弄懂（直接问 DSH"XX 是什么意思"）。
 2. 需要固定动作时再记命令：完整命令表见仓库 `docs/COMMANDS.md`，或直接问 DSH"seo 有哪些命令"。
-3. 想系统学习：上游项目的英文文档见 [GitHub README](https://github.com/AgriciDaniel/claude-seo) 与博客 [claude-seo.md/blog](https://claude-seo.md/blog/)；社区教程见 [Skool AI Marketing Hub](https://www.skool.com/ai-marketing-hub)。
+3. 想系统学习：按 [dsh/docs/LEARNING-PATH.zh.md](LEARNING-PATH.zh.md) 的 8 周计划，边审自己的网站边学；上游英文文档见 [GitHub README](https://github.com/AgriciDaniel/claude-seo) 与博客 [claude-seo.md/blog](https://claude-seo.md/blog/)；社区教程见 [Skool AI Marketing Hub](https://www.skool.com/ai-marketing-hub)。
 
 ## 七、给管理员的提示（非新手可跳过）
 
