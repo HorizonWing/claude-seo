@@ -86,7 +86,10 @@ and that the guard bridge still maps the upstream hook protocol correctly.
 
 - DSH does not auto-load Claude Code subagent definitions under `agents/`.
   Specialist delegation passes the `agents/<name>.md` instructions to DSH's
-  `subagent` tool instead; DSH defaults cap depth at 1 and active children at 8.
+  `subagent` tool instead. Independent specialists can be started in one
+  assistant message to run in parallel; DSH's depth/active limits come from the
+  profile (`@deepseek-ai/dsh-subagent`: default depth 1, active children 8; the
+  Desktop profile in this setup already raises active children to 20).
 - `tools/post-execute` schema validation blocks on critical errors; validator
   warnings are not surfaced as DSH context in this version.
 - DSH caps skill-catalog descriptions at 500 characters by default; `seo` and

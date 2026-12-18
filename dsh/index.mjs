@@ -32,7 +32,7 @@ function preambleFor(rootDir) {
     `- In bash, \${CLAUDE_PLUGIN_ROOT} is exported and points at ${rootDir}; run bundled tools exactly as written.`,
     `- Shared reference files: when a relative \`references/<file>\` is not in this skill's base directory, read it from ${rootDir}/skills/seo/references/<file> (search under ${rootDir}/skills if it is still missing).`,
     '- A `/seo ...` or `/seo-<name>` token in the user message loaded this skill; the rest of that message supplies the command and URL. Where this text says `$ARGUMENTS`, read that remainder.',
-    `- For specialist delegation, call DSH's \`subagent\` tool (or \`workflow\`) and give the child the role instructions from ${rootDir}/agents/<name>.md. DSH does not auto-load Claude Code subagent definitions. Defaults: maxDepth 1, maxActiveSubagents 8.`,
+    `- For specialist delegation, call DSH's \`subagent\` tool (or \`workflow\`) and give the child the role instructions from ${rootDir}/agents/<name>.md. DSH does not auto-load Claude Code subagent definitions. Start independent specialists in the same assistant message so they run in parallel, and respect DSH's subagent depth/active limits.`,
     `- Optional MCP extension templates live in ${rootDir}/dsh/mcp/; ignore extension install.sh/install.ps1 steps that target ~/.claude — this DSH bundle already serves the extension skills.`,
     '- Claude-specific wording (Agent tool, hook paths, plugin manifests) is compatibility text; the rules above win.',
     '</dsh-adaptation>',

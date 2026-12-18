@@ -109,6 +109,26 @@ export function parseGuardOutcome({ code, stdout = '', stderr = '', timedOut = f
   }
 }
 
+/** True when a DSH MCP tool name belongs to the DataForSEO MCP server. */
+export function isDataforseoTool(name) {
+  return typeof name === 'string' && name.toLowerCase().startsWith('mcp__dataforseo__')
+}
+
+function hookToolResponse(result) {
+  const response = {}
+  if (result && typeof result === 'object') {
+    if (result.isError) response.isError = true
+    if (result.value !== undefined) {
+      if (result.value !== null && typeof result.value === 'object' && !Array.isArray(result.value)) {
+        Object.assign(response, result.value)
+      } else {
+        response.value = result.value
+      }
+    }
+  }
+  return response
+}
+
 function runHookProcess(rootDir, scriptName, scriptArgs, stdinText, timeoutMs, cwd) {
   return new Promise((resolve) => {
     const runner = path.join(rootDir, 'hooks', 'run-python-hook.js')
@@ -219,6 +239,33 @@ export async function runSchemaHook(filePath, { rootDir, timeoutMs = SCHEMA_TIME
   return { blocked: false, feedback: '' }
 }
 
+/**
+ * Run the upstream DataForSEO PostToolUse logger (pretool-guard.py handles
+ * `hook_event_name: PostToolUse` by appending the call's cost to the spend
+ * ledger). Failures never alter the tool result.
+ */
+export async function runDataforseoPostHook(exec, result, { rootDir, timeoutMs = HOOK_TIMEOUT_MS, cwd } = {}) {
+  if (!isDataforseoTool(exec?.name)) return
+  const event = {
+    hook_event_name: 'PostToolUse',
+    tool_name: exec.name,
+    tool_input: exec.arguments ?? {},
+    tool_response: hookToolResponse(result),
+  }
+  const outcome = await runHookProcess(
+    rootDir,
+    'pretool-guard.py',
+    [],
+    JSON.stringify(event),
+    timeoutMs,
+    cwd,
+  )
+  if (outcome.code !== 0) {
+    const detail = String(outcome.stderr || '').trim() || (outcome.timedOut ? 'timed out' : `exit ${outcome.code}`)
+    console.warn(`claude-seo: DataForSEO PostToolUse logger: ${detail}`)
+  }
+}
+
 /** Install the pre/post tool listeners on the DSH plugin context. */
 export function registerGuards(ctx, { rootDir, timeoutMs } = {}) {
   if (!ctx || typeof ctx.on !== 'function' || !rootDir) return
@@ -236,6 +283,14 @@ export function registerGuards(ctx, { rootDir, timeoutMs } = {}) {
   })
   ctx.on('tools/post-execute', async (exec, result, next) => {
     if (result?.isError) return next()
+    if (isDataforseoTool(exec?.name)) {
+      try {
+        await runDataforseoPostHook(exec, result, { rootDir })
+      } catch {
+        // Spend logging is advisory; never block a completed tool result on it.
+      }
+      return next()
+    }
     for (const file of postTargets(exec)) {
       const outcome = await runSchemaHook(file, { rootDir })
       if (outcome.blocked) {

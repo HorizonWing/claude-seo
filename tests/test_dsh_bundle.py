@@ -476,6 +476,34 @@ def test_guard_mcp_posthog_write_is_blocked(tmp_path: Path):
     assert outcome["decision"] == "deny"
 
 
+def test_dataforseo_post_hook_logs_spend_to_ledger(tmp_path: Path):
+    script = """
+import { existsSync, readFileSync } from 'node:fs';
+const guards = await import(process.env.DSH_TEST_GUARDS_URL);
+process.env.CLAUDE_SEO_CONFIG_DIR = process.env.DSH_TEST_CONFIG_DIR;
+await guards.runDataforseoPostHook(
+  { name: 'mcp__dataforseo__serp_organic_live_advanced', arguments: { keyword: 'example' } },
+  { isError: false, value: { cost: 0.002 } },
+  { rootDir: process.env.DSH_TEST_ROOT },
+);
+const ledger = process.env.DSH_TEST_CONFIG_DIR + '/dataforseo-ledger.json';
+console.log(JSON.stringify({
+  exists: existsSync(ledger),
+  text: existsSync(ledger) ? readFileSync(ledger, 'utf8') : '',
+  unrelated: guards.isDataforseoTool('mcp__posthog__exec'),
+}));
+"""
+    out = _node_json(script, env={
+        "DSH_TEST_GUARDS_URL": DSH_GUARDS_URL,
+        "DSH_TEST_ROOT": str(ROOT),
+        "DSH_TEST_CONFIG_DIR": str(tmp_path),
+    })
+    assert out["exists"] is True
+    assert "/v3/serp/google/organic/live/advanced" in out["text"]
+    assert "0.002" in out["text"]
+    assert out["unrelated"] is False
+
+
 # ---------------------------------------------------------------------------
 # Post-write JSON-LD schema validation
 # ---------------------------------------------------------------------------
