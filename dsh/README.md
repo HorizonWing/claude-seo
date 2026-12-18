@@ -30,15 +30,15 @@ without conflicts.
 
 ## Install
 
-The bundle lives at the repository root and is installed with a `link:` to a
-claude-seo checkout (use a dedicated worktree so switching the Claude Code
-checkout between branches never breaks the link):
+The bundle lives at the repository root and is installed with a `link:` to the
+`dsh` checkout. Keep a separate `main` worktree for the Claude Code version so
+switching either side never removes the files the link points at:
 
 ```bash
-cd /path/to/claude-seo-dsh          # a git worktree on the dsh branch
+cd /path/to/claude-seo              # the checkout on the dsh branch
 pnpm install --prod                 # provides the single `yaml` dependency for the link
-dsh plugin --profile web add /absolute/path/to/claude-seo-dsh
-dsh --profile web --dump-config | grep -A3 'claude-seo'
+dsh plugin --profile desktop add /absolute/path/to/claude-seo
+# use --profile web (or another profile name) when you boot that profile instead
 ```
 
 Restart DSH after installing or updating the bundle. A profile-managed
@@ -63,11 +63,16 @@ above is the recommended one for local development.
 ## Updating from `main`
 
 ```bash
-git -C ../claude-seo-main fetch upstream && git -C ../claude-seo-main merge --ff-only upstream/main
-git -C ../claude-seo-dsh rebase main
-node dsh/sync-manifest.mjs          # keep package.json version in sync
+DSH_DIR=/path/to/claude-seo         # this checkout, on the dsh branch
+MAIN_DIR=/path/to/claude-seo-main   # the separate worktree on main
+
+git -C "$MAIN_DIR" fetch upstream
+git -C "$MAIN_DIR" merge --ff-only upstream/main
+git -C "$MAIN_DIR" push origin main
+git -C "$DSH_DIR" rebase main
+node "$DSH_DIR/dsh/sync-manifest.mjs"   # keep package.json version in sync
 # commit package.json if it changed, then restart DSH
-python3 -m pytest tests/test_dsh_bundle.py -q
+python3.14 -m pytest "$DSH_DIR/tests/test_dsh_bundle.py" -q
 ```
 
 The DSH tests enforce that the `dsh` branch only adds files (`dsh/**` plus
