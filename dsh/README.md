@@ -61,6 +61,26 @@ above is the recommended one for local development.
   MCP server). Append a template to the profile's `cordis.patch.yml` or use
   Settings → MCP. Name the servers `dataforseo` and `posthog` so the guard's
   `mcp__dataforseo__*` / `mcp__posthog__exec` matching applies.
+- **Workspace SEO audit board (`/seo-board`)**: the bundle registers a
+  human-facing slash command that starts/stops a local HTTP service on
+  `127.0.0.1` and opens the board in the default browser.
+
+  ```text
+  /seo-board on [workspace]   # start (defaults to the current session workspace) and open
+  /seo-board open             # reopen the running board / start it first
+  /seo-board status           # show the running URL and workspace
+  /seo-board off              # stop the service
+  ```
+
+  The board scans the workspace for `*-audit/` directories, reads
+  `audit-data.json`, `ACTION-PLAN.md` and `FULL-AUDIT-REPORT.md`, and shows each
+  project's SEO health score, category scores, severity counts, findings and
+  report files. It also derives a task/todo list from quick wins, findings and
+  markdown checkboxes; task states (`pending` / `in_progress` / `done` /
+  `ignored`) and manually added tasks are persisted per workspace under
+  `$DSH_HOME/claude-seo-board/`. New audits still start from DSH with
+  `/seo audit <url>` (or `/seo-audit <url>`); the board refreshes from the
+  workspace artifacts.
 
 ## Updating from `main`
 

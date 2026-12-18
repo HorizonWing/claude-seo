@@ -26,6 +26,7 @@ ALLOWED_NEW_FILES = {
     "cordis.patch.yml",
     "pnpm-lock.yaml",
     "tests/test_dsh_bundle.py",
+    "tests/test_dsh_board.py",
 }
 
 
@@ -83,7 +84,7 @@ def test_dsh_branch_is_additive_only():
     changes += [("A", path) for path in untracked.splitlines() if path.strip()]
     offenders = []
     for status, path in changes:
-        if path.startswith("dsh/"):
+        if path.startswith(("dsh/", ".dsh/", ".dsh-created-plugins/")):
             continue
         if status == "A" and path in ALLOWED_NEW_FILES:
             continue

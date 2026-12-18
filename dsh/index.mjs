@@ -14,6 +14,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
 import { registerGuards } from './guards.mjs'
+import { createBoardCommand, createBoardService } from './board-service.mjs'
 
 export const name = 'claude-seo'
 export const inject = ['skills']
@@ -242,4 +243,15 @@ export function apply(ctx, config = {}) {
   const provider = createProvider({ rootDir })
   ctx.skills.registerProvider(() => provider)
   registerGuards(ctx, { rootDir })
+  const board = createBoardService()
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => () => {
+      void board.stop()
+    })
+  }
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['commands'], (scope) => {
+      scope.commands.register(createBoardCommand({ ctx, board }))
+    })
+  }
 }

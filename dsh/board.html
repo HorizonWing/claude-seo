@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目 SEO 审计看板</title>
+<style>
+  :root {
+    --navy: #1e3a5f; --gold: #b8860b; --green: #2d6a4f; --amber: #d4740e;
+    --red: #c53030; --cream: #faf9f7; --line: #e5e1da; --ink: #1f2937; --muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--cream); color: var(--ink); }
+  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 24px; background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 10; }
+  header.top h1 { font-size: 20px; margin: 0; letter-spacing: .5px; }
+  #workspace { font-size: 12px; opacity: .86; word-break: break-all; flex: 1 1 260px; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  .btn:hover { border-color: var(--navy); }
+  .btn.primary { background: var(--gold); border-color: var(--gold); color: #fff; }
+  header.top .btn { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+  section { margin-top: 22px; }
+  h2 { font-size: 16px; color: var(--navy); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 26px; color: var(--navy); line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(30,58,95,.05); }
+  .card-head { display: flex; align-items: flex-start; gap: 10px; }
+  .card-head .name { font-weight: 650; font-size: 16px; color: var(--navy); word-break: break-all; }
+  .card-head .url { font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 2px; }
+  .score { margin-left: auto; min-width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; font-weight: 700; font-size: 18px; border: 4px solid var(--line); }
+  .score small { font-size: 9px; font-weight: 400; color: var(--muted); }
+  .score.good { border-color: var(--green); color: var(--green); }
+  .score.mid { border-color: var(--amber); color: var(--amber); }
+  .score.bad { border-color: var(--red); color: var(--red); }
+  .meta { font-size: 12px; color: var(--muted); margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .sev-critical { background: #fde8e8; color: var(--red); }
+  .sev-high { background: #fdf0e1; color: var(--amber); }
+  .sev-medium { background: #fdf6d8; color: #8a6d00; }
+  .sev-low { background: #e8f3ee; color: var(--green); }
+  .counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .cats { display: grid; gap: 6px; margin-top: 8px; }
+  .cat { display: grid; grid-template-columns: 1fr 42px; gap: 4px 8px; align-items: center; font-size: 12px; }
+  .bar { grid-column: 1 / -1; height: 5px; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
+  .findings { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; }
+  .findings li { padding: 4px 0; border-top: 1px dashed #eee; display: flex; gap: 6px; align-items: baseline; }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .files .btn { padding: 4px 8px; font-size: 12px; }
+  .files .btn:disabled { opacity: .4; cursor: default; }
+  .empty { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 26px; color: var(--muted); font-size: 13px; text-align: center; }
+  .task-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters .btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+  #add-task { display: flex; gap: 6px; flex: 1 1 260px; }
+  #add-task input { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+  .task-list { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .task { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-top: 1px solid #f0ede7; }
+  .task:first-child { border-top: 0; }
+  .task select { margin-top: 2px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font-size: 12px; background: #fff; }
+  .task .t-main { flex: 1; min-width: 0; }
+  .task .t-title { font-size: 13px; font-weight: 550; }
+  .task .t-meta { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .task.done .t-title { text-decoration: line-through; color: var(--muted); font-weight: 400; }
+  .task .del { border: 0; background: transparent; color: var(--red); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 4px; }
+  .status-pending { color: var(--amber); }
+  .status-in_progress { color: var(--navy); }
+  .status-done { color: var(--green); }
+  .status-ignored { color: var(--muted); }
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 50; }
+  .modal.hidden { display: none; }
+  .modal-box { background: #fff; border-radius: 14px; width: min(900px, 100%); max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--navy); color: #fff; font-size: 14px; font-weight: 600; }
+  .modal-head button { border: 0; background: transparent; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+  #modal-body { margin: 0; padding: 16px; overflow: auto; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  #error { margin-top: 12px; background: #fde8e8; color: var(--red); border-radius: 8px; padding: 10px 12px; font-size: 13px; display: none; }
+  @media (max-width: 640px) { main { padding: 14px; } header.top { padding: 14px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>项目 SEO 审计看板</h1>
+  <div id="workspace"></div>
+  <button id="refresh" class="btn">刷新</button>
+</header>
+<main>
+  <div id="error"></div>
+  <section class="stats" id="stats"></section>
+  <section>
+    <h2>审计项目 <small id="project-count"></small></h2>
+    <div id="projects" class="grid"></div>
+  </section>
+  <section>
+    <h2>任务 / Todo <small>修改会按当前工作区持久化保存</small></h2>
+    <div class="task-tools">
+      <div class="filters" id="filters">
+        <button class="btn active" data-filter="all">全部</button>
+        <button class="btn" data-filter="pending">待处理</button>
+        <button class="btn" data-filter="in_progress">进行中</button>
+        <button class="btn" data-filter="done">已完成</button>
+        <button class="btn" data-filter="ignored">已忽略</button>
+      </div>
+      <form id="add-task">
+        <input id="new-task-title" maxlength="300" placeholder="新增一个任务，例如：修复首页 canonical">
+        <button class="btn primary" type="submit">添加任务</button>
+      </form>
+    </div>
+    <div id="tasks"></div>
+  </section>
+</main>
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head"><span id="modal-title"></span><button id="modal-close">×</button></div>
+    <pre id="modal-body"></pre>
+  </div>
+</div>
+<script>
+const STATUS_LABEL = { pending: '待处理', in_progress: '进行中', done: '已完成', ignored: '已忽略' }
+const SEV_LABEL = { Critical: '严重', High: '高', Medium: '中', Low: '低' }
+const STATE = { data: null, filter: 'all' }
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[ch])
+}
+
+function fmtTime(iso) {
+  if (!iso) return '—'
+  try { return new Date(iso).toLocaleString('zh-CN', { hour12: false }) } catch { return iso }
+}
+
+function showError(message) {
+  const el = document.getElementById('error')
+  if (!message) { el.style.display = 'none'; el.textContent = ''; return }
+  el.textContent = message
+  el.style.display = 'block'
+}
+
+function scoreClass(score) {
+  if (score === null || score === undefined) return ''
+  if (score >= 80) return 'good'
+  if (score >= 50) return 'mid'
+  return 'bad'
+}
+
+async function load () {
+  try {
+    const res = await fetch('/api/status', { cache: 'no-store' })
+    const data = await res.json()
+    if (!data.ok) throw new Error(data.error || '加载失败')
+    STATE.data = data
+    showError('')
+    render()
+  } catch (error) {
+    showError('加载 SEO 看板数据失败：' + error.message)
+  }
+}
+
+function render () {
+  const data = STATE.data
+  if (!data) return
+  document.getElementById('workspace').textContent = '工作区：' + data.workspace
+  const projects = data.projects || []
+  const tasks = data.tasks || []
+  const scored = projects.map((p) => p.healthScore).filter((n) => typeof n === 'number')
+  const avg = scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : '—'
+  const pending = tasks.filter((t) => t.status === 'pending').length
+  const inProgress = tasks.filter((t) => t.status === 'in_progress').length
+  const done = tasks.filter((t) => t.status === 'done').length
+  document.getElementById('stats').innerHTML = [
+    ['项目数', projects.length],
+    ['平均健康分', avg],
+    ['待处理任务', pending],
+    ['进行中', inProgress],
+    ['已完成', done],
+    ['最近刷新', new Date(data.generatedAt).toLocaleTimeString('zh-CN', { hour12: false })],
+  ].map(([label, value]) => '<div class="stat"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>').join('')
+  document.getElementById('project-count').textContent = projects.length ? '(' + projects.length + ')' : ''
+
+  const projectsEl = document.getElementById('projects')
+  if (!projects.length) {
+    projectsEl.innerHTML = '<div class="empty">当前工作区还没有找到 claude-seo 审计产物（如 <code>{domain}-audit/audit-data.json</code>）。先在 DSH 里运行 <code>/seo audit https://example.com</code>，完成后点刷新。</div>'
+  } else {
+    projectsEl.innerHTML = projects.map((p) => {
+      const c = p.severityCounts || {}
+      const score = p.healthScore === null ? '—' : p.healthScore
+      const cats = (p.categories || []).map((cat) => {
+        const s = typeof cat.score === 'number' ? cat.score : 0
+        return '<div class="cat"><span>' + esc(cat.name) + (cat.weight !== null ? ' <small style="color:#9ca3af">(' + cat.weight + '%)</small>' : '') + '</span><b style="text-align:right;font-weight:600">' + (cat.score === null ? '—' : cat.score) + '</b><div class="bar"><i style="width:' + Math.max(0, Math.min(100, s)) + '%"></i></div></div>'
+      }).join('')
+      const findings = (p.findings || []).slice(0, 4).map((f) => '<li><span class="pill sev-' + f.severity.toLowerCase() + '">' + esc(SEV_LABEL[f.severity] || f.severity) + '</span><span>' + esc(f.title) + '</span></li>').join('')
+      const fileBtn = (file, label, ok) => '<button class="btn" data-report-project="' + esc(p.id) + '" data-report-file="' + file + '" data-report-title="' + esc(p.name + ' · ' + label) + '"' + (ok ? '' : ' disabled') + '>' + esc(label) + '</button>'
+      return '<article class="card">' +
+        '<div class="card-head"><div><div class="name">' + esc(p.name) + '</div>' +
+        (p.canonicalUrl ? '<div class="url">' + esc(p.canonicalUrl) + '</div>' : '') + '</div>' +
+        '<div class="score ' + scoreClass(p.healthScore) + '">' + esc(score) + '<small>健康分</small></div></div>' +
+        '<div class="meta">' +
+          (p.businessType ? '<span>' + esc(p.businessType) + '</span>' : '') +
+          (p.pagesCrawled !== null ? '<span>' + esc(p.pagesCrawled) + ' 页</span>' : '') +
+          '<span>审计：' + esc(fmtTime(p.auditTime)) + '</span>' +
+          (p.partial ? '<span class="pill sev-medium">缺少 audit-data.json</span>' : '') +
+        '</div>' +
+        '<div class="counts">' +
+          '<span class="pill sev-critical">严重 ' + (c.Critical || 0) + '</span>' +
+          '<span class="pill sev-high">高 ' + (c.High || 0) + '</span>' +
+          '<span class="pill sev-medium">中 ' + (c.Medium || 0) + '</span>' +
+          '<span class="pill sev-low">低 ' + (c.Low || 0) + '</span>' +
+        '</div>' +
+        (cats ? '<div class="cats">' + cats + '</div>' : '') +
+        (findings ? '<ul class="findings">' + findings + '</ul>' : '') +
+        '<div class="files">' +
+          fileBtn('FULL-AUDIT-REPORT.md', '完整报告', p.files && p.files.report) +
+          fileBtn('ACTION-PLAN.md', '行动计划', p.files && p.files.plan) +
+          fileBtn('audit-data.json', '原始数据', p.files && p.files.auditData) +
+        '</div>' +
+      '</article>'
+    }).join('')
+  }
+
+  const filtered = STATE.filter === 'all' ? tasks : tasks.filter((t) => t.status === STATE.filter)
+  document.querySelectorAll('#filters .btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.filter === STATE.filter))
+  const tasksEl = document.getElementById('tasks')
+  if (!filtered.length) {
+    tasksEl.innerHTML = '<div class="empty">' + (tasks.length ? '当前筛选下没有任务。' : '还没有任务。完成一次审计后会自动生成，或在上方手动添加。') + '</div>'
+  } else {
+    tasksEl.innerHTML = '<div class="task-list">' + filtered.map((t) => {
+      const options = Object.keys(STATUS_LABEL).map((s) => '<option value="' + s + '"' + (s === t.status ? ' selected' : '') + '>' + STATUS_LABEL[s] + '</option>').join('')
+      const sev = t.severity ? '<span class="pill sev-' + t.severity.toLowerCase() + '">' + esc(SEV_LABEL[t.severity] || t.severity) + '</span>' : ''
+      const proj = t.projectName ? '<span>项目：' + esc(t.projectName) + '</span>' : ''
+      const cat = t.category ? '<span>' + esc(t.category) + '</span>' : ''
+      return '<div class="task ' + (t.status === 'done' ? 'done' : '') + '">' +
+        '<select data-task-id="' + esc(t.id) + '" title="修改任务状态">' + options + '</select>' +
+        '<div class="t-main"><div class="t-title">' + esc(t.title) + '</div>' +
+        '<div class="t-meta">' + sev + proj + cat + '</div></div>' +
+        (t.origin === 'custom' ? '<button class="del" data-delete-id="' + esc(t.id) + '" title="删除任务">×</button>' : '') +
+      '</div>'
+    }).join('') + '</div>'
+  }
+}
+
+async function postTask (payload) {
+  try {
+    const res = await fetch('/api/tasks', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })
+    const data = await res.json()
+    if (!data.ok) throw new Error(data.error || '操作失败')
+    STATE.data = data
+    showError('')
+    render()
+  } catch (error) {
+    showError('更新任务失败：' + error.message)
+  }
+}
+
+async function openReport (projectId, file, title) {
+  try {
+    const res = await fetch('/api/report?project=' + encodeURIComponent(projectId) + '&file=' + encodeURIComponent(file), { cache: 'no-store' })
+    if (!res.ok) throw new Error(await res.text())
+    const text = await res.text()
+    document.getElementById('modal-title').textContent = title
+    document.getElementById('modal-body').textContent = text
+    document.getElementById('modal').classList.remove('hidden')
+  } catch (error) {
+    showError('读取报告失败：' + error.message)
+  }
+}
+
+document.getElementById('refresh').addEventListener('click', load)
+document.getElementById('filters').addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-filter]')
+  if (!btn) return
+  STATE.filter = btn.dataset.filter
+  render()
+})
+document.getElementById('add-task').addEventListener('submit', (event) => {
+  event.preventDefault()
+  const input = document.getElementById('new-task-title')
+  const title = input.value.trim()
+  if (!title) return
+  input.value = ''
+  postTask({ action: 'add', title })
+})
+document.getElementById('tasks').addEventListener('change', (event) => {
+  const select = event.target.closest('select[data-task-id]')
+  if (!select) return
+  postTask({ action: 'set-status', id: select.dataset.taskId, status: select.value })
+})
+document.getElementById('tasks').addEventListener('click', (event) => {
+  const del = event.target.closest('button[data-delete-id]')
+  if (!del) return
+  postTask({ action: 'delete', id: del.dataset.deleteId })
+})
+document.getElementById('projects').addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-report-file]')
+  if (!btn || btn.disabled) return
+  openReport(btn.dataset.reportProject, btn.dataset.reportFile, btn.dataset.reportTitle)
+})
+document.getElementById('modal-close').addEventListener('click', () => document.getElementById('modal').classList.add('hidden'))
+document.getElementById('modal').addEventListener('click', (event) => {
+  if (event.target.id === 'modal') document.getElementById('modal').classList.add('hidden')
+})
+load()
+setInterval(() => { if (!document.hidden && document.getElementById('modal').classList.contains('hidden')) load() }, 60000)
+</script>
+</body>
+</html>
