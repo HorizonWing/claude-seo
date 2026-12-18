@@ -7067,6 +7067,10 @@ def _has_audit_schema(data) -> bool:
 
 def _zh_report_localizer():
     """Load the optional DSH Chinese report localiser when enabled by environment."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        # Upstream tests assert the English templates; keep them deterministic
+        # even when pytest runs inside a DSH shell that exports the zh locale.
+        return None
     if not os.environ.get("CLAUDE_SEO_REPORT_LANG", "").strip().lower().startswith("zh"):
         return None
     try:
