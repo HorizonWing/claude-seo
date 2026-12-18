@@ -51,6 +51,7 @@ above is the recommended one for local development.
 
 ## Use
 
+- **新手教程**：不懂 SEO 的使用者请先读 [dsh/docs/BEGINNER-GUIDE.zh.md](docs/BEGINNER-GUIDE.zh.md)（中文零基础使用指南：怎么对话、怎么读报告、怎么看任务板）。
 - Call a skill with `/seo`, `/seo-audit <url>`, `/seo-technical <url>`, etc.
   The `/name` token loads the skill; everything after it is the command and URL
   (DSH does not substitute `$ARGUMENTS` itself, which the preamble explains).
