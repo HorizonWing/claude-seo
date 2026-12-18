@@ -159,6 +159,10 @@ for (const candidate of list) {
     raw_has_token: raw.includes('${CLAUDE_PLUGIN_ROOT}'),
     has_preamble: typeof def?.content === 'string' && def.content.startsWith('<dsh-adaptation>'),
     content_length: def?.content?.length ?? 0,
+    preamble_shared_refs: typeof def?.content === 'string' &&
+      def.content.includes(process.env.DSH_TEST_ROOT + '/skills/seo/references/'),
+    preamble_agent_path: typeof def?.content === 'string' &&
+      def.content.includes(process.env.DSH_TEST_ROOT + '/agents/'),
     body_unexpanded_root: typeof def?.content === 'string' &&
       def.content.slice(def.content.indexOf('</dsh-adaptation>')).includes('${CLAUDE_PLUGIN_ROOT}'),
     body_has_root: typeof def?.content === 'string' &&
@@ -183,6 +187,8 @@ console.log(JSON.stringify(out));
         assert item["has_preamble"]
         assert item["content_length"] > 100
         assert item["provider"] == "claude-seo"
+        assert item["preamble_shared_refs"]
+        assert item["preamble_agent_path"]
         assert item["body_unexpanded_root"] is False
         if item["raw_has_token"]:
             assert item["body_has_root"]
