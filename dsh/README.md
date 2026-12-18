@@ -1,0 +1,88 @@
+# claude-seo for DeepSeek Harness (DSH)
+
+This directory is a **DSH-only add-on layer**. It is additive: nothing in
+`skills/`, `agents/`, `scripts/`, `hooks/` or the Claude Code / Codex manifests
+is modified, so upstream `main` updates can be merged into the `dsh` branch
+without conflicts.
+
+## What it provides
+
+- **A DSH bundle** (`package.json` + `cordis.patch.yml` + `dsh/index.mjs`) that
+  registers all `skills/*/SKILL.md` as a DSH skill provider. DSH does not scan
+  `skills/` on its own, and its filesystem provider only scans skill roots that
+  contain `<name>/SKILL.md`.
+- **A load-time DSH preamble** prepended to every skill body. It maps Claude
+  Code tool names to DSH tool names, explains `/seo <command> <url>` argument
+  passing, and explains specialist delegation through DSH's `subagent` tool
+  with the role text from `agents/<name>.md`.
+- **`CLAUDE_PLUGIN_ROOT`** is exported to the DSH host environment, so every
+  existing `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" run ...` command works
+  unchanged. `scripts/claude-seo` picks Python 3.11-3.14 automatically (it
+  prefers `python3`, then versioned interpreters).
+- **Guard hooks**: `tools/pre-execute` bridges to `hooks/pretool-guard.py`
+  (credential-store isolation, DataForSEO budget gate, PostHog read-only gate)
+  and `tools/post-execute` bridges to `hooks/validate-schema.py` (blocks with
+  the validator's errors on critical JSON-LD problems). The upstream hook
+  scripts are reused verbatim.
+
+## Install
+
+The bundle lives at the repository root and is installed with a `link:` to a
+claude-seo checkout (use a dedicated worktree so switching the Claude Code
+checkout between branches never breaks the link):
+
+```bash
+cd /path/to/claude-seo-dsh          # a git worktree on the dsh branch
+pnpm install --prod                 # provides the single `yaml` dependency for the link
+dsh plugin --profile web add /absolute/path/to/claude-seo-dsh
+dsh --profile web --dump-config | grep -A3 'claude-seo'
+```
+
+Restart DSH after installing or updating the bundle. A profile-managed
+`plugin_manager` install of a git spec (`github:<owner>/claude-seo#<commit>`)
+also works because `package.json` declares `dsh.bundle.patch`; the link workflow
+above is the recommended one for local development.
+
+## Use
+
+- Call a skill with `/seo`, `/seo-audit <url>`, `/seo-technical <url>`, etc.
+  The `/name` token loads the skill; everything after it is the command and URL
+  (DSH does not substitute `$ARGUMENTS` itself, which the preamble explains).
+- Python dependencies install into the platform user data directory via
+  `runtime.py`; run `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" setup` once if
+  the first tool call asks for setup.
+- Optional MCP extensions (DataForSEO, PostHog) are configured in DSH, not
+  `~/.claude.json`: add a `@deepseek-ai/dsh-mcp-client` row to the profile's
+  `cordis.patch.yml` (or use Settings). Name the servers `dataforseo` and
+  `posthog` so the guard's `mcp__dataforseo__*` / `mcp__posthog__exec` matching
+  applies.
+
+## Updating from `main`
+
+```bash
+git -C ../claude-seo-main fetch upstream && git -C ../claude-seo-main merge --ff-only upstream/main
+git -C ../claude-seo-dsh rebase main
+node dsh/sync-manifest.mjs          # keep package.json version in sync
+# commit package.json if it changed, then restart DSH
+python3 -m pytest tests/test_dsh_bundle.py -q
+```
+
+The DSH tests enforce that the `dsh` branch only adds files (`dsh/**` plus
+root manifest files and `tests/test_dsh_bundle.py`), that the bundle version
+stays aligned, that every `skills/*/SKILL.md` is served with the DSH preamble,
+and that the guard bridge still maps the upstream hook protocol correctly.
+
+## Known limits
+
+- DSH does not auto-load Claude Code subagent definitions under `agents/`.
+  Specialist delegation passes the `agents/<name>.md` instructions to DSH's
+  `subagent` tool instead; DSH defaults cap depth at 1 and active children at 8.
+- `tools/post-execute` schema validation blocks on critical errors; validator
+  warnings are not surfaced as DSH context in this version.
+- DSH caps skill-catalog descriptions at 500 characters by default; `seo` and
+  `seo-publish` are longer upstream and appear truncated in the catalog only
+  (their loaded bodies are complete). Raise `catalogDescriptionMaxLength` in
+  the profile if the full descriptions are wanted.
+- Guard bridge matching depends on DSH tool names (`read`/`write`/`edit`/
+  `grep`/`glob`, `read_image`, `str_replace_editor`, `apply_patch`) and on MCP
+  server names `dataforseo` / `posthog`.

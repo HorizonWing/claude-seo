@@ -1,0 +1,37 @@
+{
+  "name": "claude-seo-dsh",
+  "version": "3.0.0",
+  "description": "DeepSeek Harness bundle for claude-seo: 30 SEO skills, bundled Python tools, and bridged guard hooks.",
+  "main": "./dsh/index.mjs",
+  "files": [
+    "dsh/",
+    "skills/",
+    "agents/",
+    "scripts/",
+    "hooks/",
+    "extensions/",
+    "schema/",
+    "data/",
+    "docs/",
+    "assets/",
+    ".claude-plugin/",
+    "cordis.patch.yml",
+    "requirements.txt",
+    "pyproject.toml",
+    "uv.lock",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.3 <0.4.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "yaml": "^2.8.0"
+  },
+  "license": "MIT"
+}
