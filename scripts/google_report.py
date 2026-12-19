@@ -2167,6 +2167,17 @@ def _build_css(
       min-height: 16px;
     }}
 
+    .wb-script-blocked {{
+      flex-basis: 100%;
+      margin: 0;
+      font-size: 12px;
+      color: #b45309;
+    }}
+
+    .finding-item {{
+      scroll-margin-top: 72px;
+    }}
+
     .remediation-check {{
       display: inline-flex;
       align-items: center;
@@ -2260,6 +2271,9 @@ def _build_workbench_toolbar(domain: str, categories: list, storage_key: str = "
         f'      <button type="button" class="wb-btn" data-action="print-pdf">Print / Save PDF</button>\n'
         f'      <span class="wb-status" data-wb-status role="status" aria-live="polite"></span>\n'
         f'    </div>\n'
+        f'    <p class="wb-script-blocked" data-wb-script-blocked role="alert">'
+        f'Interactive controls are inactive because scripts are blocked in this preview. '
+        f'Open the file in a browser tab to use the filters.</p>\n'
         f'  </div>\n'
         f'</header>\n'
     )
@@ -2276,6 +2290,8 @@ def _build_workbench_script() -> str:
   var domainKey = toolbar.getAttribute("data-storage-key") || ("claude-seo:" + (toolbar.getAttribute("data-domain") || "report") + ":default:00000000");
   var themeKey = domainKey + ":theme";
   var state = { severity: "all", category: "all", query: "", checked: {} };
+  var blockedHint = toolbar.querySelector("[data-wb-script-blocked]");
+  if (blockedHint) blockedHint.classList.add("wb-hidden");
 
   function loadChecked() {
     try {
@@ -2439,6 +2455,31 @@ def _build_workbench_script() -> str:
     if (emptyEl) {
       emptyEl.classList.toggle("wb-hidden", !(isFiltering && findings.length > 0 && visibleCount === 0));
     }
+    return visibleCount;
+  }
+
+  function onFilterChanged() {
+    var visibleCount = applyFilters();
+    var isFiltering = state.severity !== "all" || state.category !== "all" || state.query.trim().length > 0;
+    if (!isFiltering) {
+      announce("Showing all " + String(findings.length) + " findings.");
+      return;
+    }
+    announce("Showing " + String(visibleCount) + " of " + String(findings.length) + " findings.");
+    if (visibleCount === 0) return;
+    var first = null;
+    for (var i = 0; i < findings.length; i += 1) {
+      if (!findings[i].classList.contains("wb-hidden")) {
+        first = findings[i];
+        break;
+      }
+    }
+    if (!first) return;
+    var rect = first.getBoundingClientRect();
+    var belowViewport = rect.top > window.innerHeight || rect.bottom < 0;
+    if (belowViewport && typeof first.scrollIntoView === "function") {
+      first.scrollIntoView({ block: "start" });
+    }
   }
 
   document.addEventListener("click", function(event) {
@@ -2451,7 +2492,7 @@ def _build_workbench_script() -> str:
       toolbar.querySelectorAll("[data-filter-severity]").forEach(function(btn) {
         btn.classList.toggle("active", btn === pill);
       });
-      applyFilters();
+      onFilterChanged();
       return;
     }
 
@@ -2516,7 +2557,7 @@ def _build_workbench_script() -> str:
     if (!target) return;
     if (target.matches && target.matches("[data-filter-category]")) {
       state.category = target.value || "all";
-      applyFilters();
+      onFilterChanged();
       return;
     }
     if (target.classList && target.classList.contains("fix-checkbox")) {
@@ -2533,7 +2574,7 @@ def _build_workbench_script() -> str:
     var target = event.target;
     if (target && target.matches && target.matches("[data-filter-search]")) {
       state.query = target.value || "";
-      applyFilters();
+      onFilterChanged();
     }
   });
 
